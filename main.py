@@ -1,21 +1,33 @@
-from fastapi import FastAPI
-app=FastAPI()
+# 📌 Import FastAPI (main framework)
+from fastapi import FastAPI, Depends, HTTPException
 
+# 📌 Import Session type from SQLAlchemy (for DB typing)
+from sqlalchemy.orm import Session
+
+# 📌 Import your local modules
+import models, schemas, crud
+
+# 📌 Import database tools (engine, Base, session dependency)
+from database import engine, Base, get_db
+
+
+# 📌 This creates all tables in the database automatically
+# If tables already exist, it will NOT recreate them
+Base.metadata.create_all(bind=engine)
+
+app = FastAPI(title="Skills Tracker API")
+
+# 📌 Root endpoint (test to see if API is working
 @app.get("/")
-def read_root():
-    return {"Hello":"World"}
+def test():
+    return {"message":"This is the Skills Tracker Collection Api"}
 
+# 📌 Create a new skill
+@app.post("/skills", response_model=schemas.SkillOut)
+def create_skill(skill: schemas.SkillCreate, db: Session = Depends(get_db)):
+    return crud.create_skill(db, skill)
 
-# Get all skills added
-@app.get("/skills")
-def get_skills():
-    return {"skills": ["Python", "JavaScript", "Java", "C++"]}
-
-# Get a specific skill by name
-@app.get("/skills/{skill_name}")
-def get_skill(skill_name: str):
-    skills = ["Python", "JavaScript", "Java", "C++"]
-    if skill_name in skills:
-        return {"skill": skill_name}
-    else:
-        return {"error": "Skill not found"}
+# READ ALL
+@app.get("/skills", response_model=list[schemas.SkillOut])
+def get_skills(db: Session = Depends(get_db)):
+    return crud.get_skills(db)
